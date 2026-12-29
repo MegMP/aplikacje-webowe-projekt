@@ -1,0 +1,221 @@
+{
+  "halls": [
+    {
+      "id": "0",
+      "number": "100",
+      "name": "Sala Koncertowa",
+      "capacity": 10,
+      "rows": 2,
+      "seatsPerRow": 5
+    },
+    {
+      "id": "1",
+      "number": "101",
+      "name": "Sala Kameralna",
+      "capacity": 4,
+      "rows": 2,
+      "seatsPerRow": 2
+    },
+    {
+      "id": "2",
+      "number": "102",
+      "name": "Sala Kameralna",
+      "capacity": 4,
+      "rows": 2,
+      "seatsPerRow": 5
+    }
+  ],
+  "users": [
+    {
+      "id": "0",
+      "username": "admin",
+      "password": "admin",
+      "role": "admin"
+    },
+    {
+      "id": "1",
+      "username": "user",
+      "password": "user",
+      "role": "user"
+    },
+    {
+      "id": "2",
+      "username": "manager",
+      "password": "manager",
+      "role": "manager"
+    }
+  ],
+  "slots": [
+    {
+      "hallId": "0",
+      "date": "2026-12-23",
+      "from": "00:00",
+      "to": "24:00",
+      "id": "f8kpbSrNLUM"
+    },
+    {
+      "id": "sample-1",
+      "hallId": "0",
+      "date": "2027-01-08",
+      "from": "18:00",
+      "to": "20:00"
+    },
+    {
+      "id": "sample-2",
+      "hallId": "1",
+      "date": "2027-01-09",
+      "from": "17:00",
+      "to": "19:00"
+    },
+    {
+      "hallId": "0",
+      "date": "2026-12-29",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "ZQQBrB6KpII"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-05",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "A96Q_3dl9o8"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-12",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "TC-l9BjnD1M"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-13",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "mXcjslzWhQ0"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-19",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "JlLwCMVBtGw"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-20",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "1v9Xl-Jsip8"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-26",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "BO0ubkEqXnA"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-01-27",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "jR_4431fYac"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-02",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "P92xsiJ3hLg"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-03",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "ydGD-_ISre8"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-09",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "g_QerRj2X6c"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-10",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "kSqMqFs377s"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-16",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "KbqqxyHUjtU"
+    },
+    {
+      "hallId": "0",
+      "date": "2027-02-17",
+      "from": "10:00",
+      "to": "20:00",
+      "id": "gVCPeGAKKC8"
+    }
+  ],
+  "events": [
+    {
+      "id": "e1",
+      "name": "Koncert noworoczny",
+      "type": "concert",
+      "ticketPrice": 80,
+      "hallId": "0",
+      "date": "2027-01-08",
+      "from": "18:00",
+      "to": "20:00",
+      "managerId": "2"
+    },
+    {
+      "id": "e2",
+      "name": "Wieczór z poezją",
+      "type": "recital",
+      "ticketPrice": 40,
+      "hallId": "1",
+      "date": "2027-01-09",
+      "from": "17:00",
+      "to": "19:00",
+      "managerId": "2"
+    }
+  ],
+  "reservations": [
+    {
+        "id": "r1",
+        "eventId": "e2",
+        "userId": "1",
+        "seat": 3
+    },
+    {
+        "id": "r2",
+        "eventId": "e2",
+        "userId": "1",
+        "seat": 3
+    },
+    {
+        "id": "r3",
+        "eventId": "e2",
+        "userId": "1",
+        "seat": 3
+    },
+    {
+        "id": "r4",
+        "eventId": "e2",
+        "userId": "1",
+        "seat": 3
+    }
+    
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
