@@ -1,46 +1,43 @@
-import { useEffect, useState, type SubmitEvent } from "react";
-import { Navigate } from "react-router";
-import Calendar, { toMinutes } from "../Calendar";
-import { EVENT_TYPES, type Event } from "../types/Event";
-import { type Hall } from "../types/Hall";
-import { type Slot } from "../types/Slot";
-import { type User } from "../types/User";
-
-const DB_URL = import.meta.env.VITE_DB_URL as string;
-
-async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-    const response = await fetch(`${DB_URL}/${path}`, {
-        method,
-        headers: body ? { "Content-Type": "application/json" } : undefined,
-        body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!response.ok) {
-        throw new Error(`Błąd HTTP: ${response.status} (${path})`);
-    }
-    return response.json();
-}
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import Calendar from "../Calendar/Calendar";
+import { bookingError, freeRanges, toMinutes, toTime } from "../../lib/availability";
+import { EVENT_TYPES, type Event } from "../../types/Event";
+import { type Hall } from "../../types/Hall";
+import { type Slot } from "../../types/Slot";
+import TimeSelect from "../../components/TimeSelect";
+import { fileToDataUrl } from "../../lib/files";
+import { request } from "../../api/request";
+import { getUser } from "../../lib/session";
 
 function ManagerPanel() {
-    const user: Omit<User, "password"> | null = JSON.parse(
-        localStorage.getItem("user") ?? "null"
-    );
+    const user = getUser();
 
     const [slots, setSlots] = useState<Slot[]>([]);
+    const [events, setEvents] = useState<Event[]>([]);
     const [halls, setHalls] = useState<Hall[]>([]);
     const [hallId, setHallId] = useState("0");
     const [date, setDate] = useState("");
-    const [message, setMessage] = useState("");
+    const navigate = useNavigate();
+    const justSaved = !!useLocation().state?.saved;
+    const [message, setMessage] = useState(justSaved ? "Wydarzenie dodane do koszyka." : "");
+    const [saved, setSaved] = useState(justSaved);
     const [saving, setSaving] = useState(false);
-    const [version, setVersion] = useState(0);
+
+
+    const [picked, setPicked] = useState({ from: "", n: 0 });
+    const formRef = useRef<HTMLFormElement>(null);
 
     async function loadData() {
         try {
-            const [s, h] = await Promise.all([
+            const [s, h, ev] = await Promise.all([
                 request<Slot[]>("slots"),
                 request<Hall[]>("halls"),
+                request<Event[]>("events"),
             ]);
             setSlots(s);
             setHalls(h);
+            setEvents(ev);
         } catch (err) {
             setMessage(err instanceof Error ? err.message : "Nieznany błąd");
         }
@@ -54,9 +51,15 @@ function ManagerPanel() {
         return <Navigate to="/login" replace />;
     }
 
-    const available = slots
-        .filter((s) => s.hallId === hallId && s.date === date)
-        .sort((a, b) => a.from.localeCompare(b.from));
+    const available = freeRanges(slots, events, hallId, date);
+
+    function pickTerm(pickedHall: string, pickedDate: string, from: string) {
+        setHallId(pickedHall);
+        setDate(pickedDate);
+        setPicked((p) => ({ from, n: p.n + 1 }));
+        setMessage("");
+        formRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
 
     async function addEvent(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -66,38 +69,28 @@ function ManagerPanel() {
         const endInput = String(form.get("to"));
         const to = endInput === "00:00" ? "24:00" : endInput;
         setMessage("");
+        setSaved(false);
 
         if (toMinutes(from) >= toMinutes(to)) {
             setMessage("Koniec musi być później niż początek.");
             return;
         }
 
-        let covered = toMinutes(from);
-        for (const slot of available) {
-            if (toMinutes(slot.from) <= covered) {
-                covered = Math.max(covered, toMinutes(slot.to));
-            }
-        }
-        if (covered < toMinutes(to)) {
-            setMessage("Sala nie jest dostępna w tych godzinach.");
-            return;
-        }
-
         setSaving(true);
         try {
-            const events = await request<Event[]>("events");
-            const busy = events.some(
-                (ev) =>
-                    ev.hallId === hallId &&
-                    ev.date === date &&
-                    toMinutes(from) < toMinutes(ev.to) &&
-                    toMinutes(ev.from) < toMinutes(to)
-            );
-            if (busy) {
-                throw new Error("W tym czasie jest już inne wydarzenie.");
+            const [s, ev] = await Promise.all([
+                request<Slot[]>("slots"),
+                request<Event[]>("events"),
+            ]);
+            const problem = bookingError(s, ev, hallId, date, from, to);
+            if (problem) {
+                throw new Error(problem);
             }
 
-            await request("events", "POST", {
+            const poster = form.get("poster") as File;
+            const image = poster.size > 0 ? await fileToDataUrl(poster) : undefined;
+
+            const draft = {
                 name: String(form.get("name")),
                 type: String(form.get("type")),
                 ticketPrice: Number(form.get("ticketPrice")),
@@ -106,13 +99,11 @@ function ManagerPanel() {
                 from,
                 to,
                 managerId: user?.id,
-                description: String(form.get("description")),
-                image: String(form.get("image")),
-            });
-
-            formElement.reset();
-            setVersion((v) => v + 1);
-            setMessage("Wydarzenie zapisane.");
+                image,
+                description: String(form.get("description")).trim() || undefined,
+            };
+            navigate("/manager/prices", { state: { draft } });
+            return;
         } catch (err) {
             setMessage(err instanceof Error ? err.message : "Nieznany błąd");
         }
@@ -125,7 +116,7 @@ function ManagerPanel() {
             <main className="max-w-7xl pb-0 text-left">
                 <h1>Nowe wydarzenie</h1>
 
-                <form className="card grid grid-cols-2 items-end gap-4 md:grid-cols-4" onSubmit={addEvent}>
+                <form className="card grid grid-cols-2 items-end gap-4 md:grid-cols-4" onSubmit={addEvent} ref={formRef}>
                     <label className="col-span-2 flex flex-col gap-1">
                         Nazwa wydarzenia
                         <input name="name" required />
@@ -165,31 +156,41 @@ function ManagerPanel() {
 
                     <label className="flex flex-col gap-1">
                         Od
-                        <input name="from" type="time" required />
+                        <TimeSelect key={picked.n} name="from" defaultValue={picked.from} />
                     </label>
 
                     <label className="flex flex-col gap-1">
                         Do
-                        <input name="to" type="time" required />
+                        <TimeSelect name="to" />
+                    </label>
+
+                    <label className="col-span-2 flex flex-col gap-1">
+                        Plakat
+                        <input name="poster" type="file" accept="image/*" />
+                    </label>
+
+                    <label className="col-span-full flex flex-col gap-1">
+                        Opis
+                        <textarea name="description" rows={3} maxLength={1000} />
                     </label>
 
                     {date && (
-                        <p className="col-span-full">
+                        <p className={available.length > 0 ? "col-span-full" : "col-span-full text-danger"}>
                             {available.length > 0
-                                ? `Dostępne: ${available.map((s) => `${s.from}-${s.to}`).join(", ")}`
-                                : "Sala nie jest dostępna w tym dniu."}
+                                ? `Dostępne: ${available.map((r) => `${toTime(r.start)}-${toTime(r.end)}`).join(", ")}`
+                                : "Brak wolnych godzin w tym dniu."}
                         </p>
                     )}
 
                     <button type="submit" className="col-span-full justify-self-end" disabled={saving}>
-                        Zarezerwuj
+                        Dalej: ceny miejsc
                     </button>
 
-                    {message && <p className="col-span-full">{message}</p>}
+                    {message && <p className={saved ? "col-span-full" : "col-span-full text-danger"}>{message}</p>}
                 </form>
             </main>
 
-            <Calendar readOnly version={version} />
+            <Calendar onPick={pickTerm} />
         </>
     );
 }

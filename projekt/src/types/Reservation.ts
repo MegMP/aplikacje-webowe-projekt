@@ -3,4 +3,5 @@ export interface Reservation {
     eventId: string;
     userId: string;
     seat: number;
+    price?: number;
 }

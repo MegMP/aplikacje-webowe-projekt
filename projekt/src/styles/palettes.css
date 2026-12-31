@@ -1,0 +1,31 @@
+:root {
+    color-scheme: light;
+    --page-from: #f6f0e6;
+    --page-to: #ece2d2;
+    --surface: #fdfaf4;
+    --ink: #3a2a22;
+    --heading: #5a3425;
+    --primary: #a34a2c;
+    --primary-hover: #863a20;
+    --on-primary: #ffffff;
+    --nav: #e4d5bf;
+    --nav-link: #4a3226;
+    --nav-active: #8a3a20;
+    --soft-light: #f4e4d6;
+    --soft: #e6d8c3;
+    --soft-strong: #d9a58a;
+    --soft-text: #3a1c10;
+    --danger: #a11d1d;
+    --event: #6f4a35;
+    --on-event: #ffffff;
+    --available: rgba(34,197,94,0.45);
+    --available-text: #14532d;
+    --grid: #e6dac6;
+    --type-concert: #1d4ed8;
+    --type-theater: #7e22ce;
+    --type-exhibition: #c2410c;
+    --type-recital: #db2777;
+    --type-other: #0e7490;
+    --past: #9ca3af;
+    --buffer: rgba(220,38,38,0.65);
+}

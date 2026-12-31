@@ -1,13 +1,11 @@
 import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
-import { type User } from "../types/User";
-
-const DB_URL = import.meta.env.VITE_DB_URL as string;
+import { type User } from "../../types/User";
+import { request } from "../../api/request";
+import { clearUser, getUser, saveUser, type SessionUser } from "../../lib/session";
 
 function Login() {
-    const [user, setUser] = useState<Omit<User, "password"> | null>(() =>
-        JSON.parse(localStorage.getItem("user") ?? "null")
-    );
+    const [user, setUser] = useState<SessionUser | null>(getUser);
 
     const [error, setError] = useState("");
     const navigate = useNavigate();
@@ -21,12 +19,7 @@ function Login() {
         const password = form.get("password");
 
         try {
-            const response = await fetch(`${DB_URL}/users`);
-            if (!response.ok) {
-                throw new Error(`Błąd HTTP: ${response.status}`);
-            }
-
-            const users: User[] = await response.json();
+            const users = await request<User[]>("users");
             const found = users.find(
                 (u) => u.username === username && u.password === password
             );
@@ -37,7 +30,7 @@ function Login() {
             }
 
             const logged = { id: found.id, username: found.username, role: found.role };
-            localStorage.setItem("user", JSON.stringify(logged));
+            saveUser(logged);
             setUser(logged);
             navigate("/");
         } catch (err) {
@@ -46,7 +39,7 @@ function Login() {
     }
 
     function logout() {
-        localStorage.removeItem("user");
+        clearUser();
         setUser(null);
         navigate("/login");
     }
@@ -56,7 +49,7 @@ function Login() {
             <main className="max-w-lg text-left">
                 <h1>Konto</h1>
                 <div className="card flex flex-col items-start gap-4">
-                    <p>Zalogowano jako {user.username} ({user.role})</p>
+                    <p>Zalogowano jako {user.username}</p>
                     <button className="self-end" onClick={logout}>Wyloguj</button>
                 </div>
             </main>
@@ -66,13 +59,17 @@ function Login() {
     return (
         <main className="max-w-lg text-left">
             <h1>Logowanie</h1>
-            <form className="card flex flex-col gap-3" onSubmit={handleSubmit}>
-                <label htmlFor="username">Login</label>
-                <input type="text" id="username" name="username" required />
-                <label htmlFor="password">Hasło</label>
-                <input type="password" id="password" name="password" required />
-                <button className="mt-3 py-4 self-end" type="submit">Zaloguj</button>
-                {error && <p className="text-red-600">{error}</p>}
+            <form className="card flex flex-col gap-4" onSubmit={handleSubmit}>
+                <label className="flex flex-col gap-1">
+                    Login
+                    <input type="text" name="username" required />
+                </label>
+                <label className="flex flex-col gap-1">
+                    Hasło
+                    <input type="password" name="password" required />
+                </label>
+                <button className="mt-2 self-end px-8 py-3" type="submit">Zaloguj</button>
+                {error && <p className="text-danger">{error}</p>}
             </form>
         </main>
     );

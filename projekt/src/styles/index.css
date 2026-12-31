@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "./palettes.css";
+
+@theme inline {
+    --color-page-from: var(--page-from);
+    --color-page-to: var(--page-to);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-heading: var(--heading);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-on-primary: var(--on-primary);
+    --color-nav: var(--nav);
+    --color-nav-link: var(--nav-link);
+    --color-nav-active: var(--nav-active);
+    --color-soft-light: var(--soft-light);
+    --color-soft: var(--soft);
+    --color-soft-strong: var(--soft-strong);
+    --color-soft-text: var(--soft-text);
+    --color-danger: var(--danger);
+    --color-event: var(--event);
+    --color-on-event: var(--on-event);
+    --color-available: var(--available);
+    --color-available-text: var(--available-text);
+    --color-grid: var(--grid);
+    --color-past: var(--past);
+}
+
+@layer base {
+    body {
+        @apply min-h-screen bg-linear-to-b from-page-from to-page-to text-center text-ink antialiased;
+    }
+
+    main {
+        @apply mx-auto max-w-5xl px-5 py-8;
+    }
+
+    h1 {
+        @apply mb-4 text-2xl font-bold uppercase text-heading;
+    }
+
+    h2 {
+        @apply text-xl font-semibold text-heading;
+    }
+
+    a {
+        @apply font-medium text-nav-link transition hover:text-nav-active;
+    }
+
+    a.active {
+        @apply text-nav-active underline decoration-2 underline-offset-8;
+    }
+
+    button {
+        @apply cursor-pointer rounded-md bg-primary px-4 py-2 font-medium uppercase text-on-primary transition hover:bg-primary-hover disabled:cursor-default disabled:opacity-50;
+    }
+
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea {
+        @apply rounded-md border border-soft-strong bg-surface px-3 py-2 outline-none focus:border-primary focus:ring-2 focus:ring-soft-strong;
+    }
+
+    input:not([type="checkbox"], [type="radio"]),
+    select {
+        @apply h-11;
+    }
+
+    input[type="file"] {
+        @apply file:mr-3;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        @apply mr-1 accent-primary;
+    }
+
+    img {
+        @apply mx-auto inline-block rounded-2xl;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-lg bg-surface p-4 sm:p-6;
+    }
+}

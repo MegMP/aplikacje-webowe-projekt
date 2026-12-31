@@ -8,11 +8,14 @@
 .form-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 12px 20px;
     align-items: end;
     justify-content: center;
 }
 
 .form-row label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.85rem;
 }

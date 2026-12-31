@@ -1,10 +1,11 @@
 import { useState, type SubmitEvent } from "react";
-import { addDays, formatDate, toMinutes } from "../Calendar";
-import { type Slot } from "../types/Slot";
-import { WEEKDAYS, type Weekday } from "../types/Weekday";
+import { addDays, formatDate } from "../../lib/dates";
+import { toMinutes } from "../../lib/availability";
+import { type Slot } from "../../types/Slot";
+import { WEEKDAYS, type Weekday } from "../../types/Weekday";
 import "./AdminPanel.css";
-
-const DB_URL = import.meta.env.VITE_DB_URL as string;
+import TimeSelect from "../../components/TimeSelect";
+import { pause, request } from "../../api/request";
 
 interface Props {
   newSlot: { date: string; from: string; to: string };
@@ -48,6 +49,7 @@ function buildSlots(
 
 function AdminPanel({ newSlot, hallId, onSaved, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [recurring, setRecurring] = useState(false);
   const [rangeIds, setRangeIds] = useState([0]);
@@ -101,11 +103,7 @@ function AdminPanel({ newSlot, hallId, onSaved, onCancel }: Props) {
 
     setSaving(true);
     try {
-      const list = await fetch(`${DB_URL}/slots`);
-      if (!list.ok) {
-        throw new Error(`Błąd HTTP: ${list.status}`);
-      }
-      const current: Slot[] = await list.json();
+      const current = await request<Slot[]>("slots");
 
       const conflict = current.find(
         (s) => s.hallId === hallId && added.some((x) => overlap(x, s)),
@@ -116,15 +114,20 @@ function AdminPanel({ newSlot, hallId, onSaved, onCancel }: Props) {
         );
       }
 
-      for (const slot of added) {
-        const response = await fetch(`${DB_URL}/slots`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ hallId, ...slot }),
-        });
-        if (!response.ok) {
-          throw new Error(`Zapis nie powiódł się (HTTP ${response.status})`);
+      let missing = added;
+      for (let attempt = 0; attempt < 3 && missing.length > 0; attempt++) {
+        for (const [i, slot] of missing.entries()) {
+          setProgress(`${i + 1} z ${missing.length}`);
+          await request("slots", "POST", { hallId, ...slot });
+          await pause();
         }
+        const saved = await request<Slot[]>("slots");
+        missing = missing.filter(
+          (x) => !saved.some((s) => s.hallId === hallId && s.date === x.date && s.from === x.from && s.to === x.to),
+        );
+      }
+      if (missing.length > 0) {
+        throw new Error(`Nie udało się zapisać terminów: ${missing.length}.`);
       }
       onSaved(added[0].date);
     } catch (err) {
@@ -198,21 +201,11 @@ function AdminPanel({ newSlot, hallId, onSaved, onCancel }: Props) {
         <div className="form-row" key={id}>
           <label>
             Od
-            <input
-              type="time"
-              name="from"
-              defaultValue={index === 0 ? newSlot.from : ""}
-              required
-            />
+            <TimeSelect name="from" defaultValue={index === 0 ? newSlot.from : ""} />
           </label>
           <label>
             Do
-            <input
-              type="time"
-              name="to"
-              defaultValue={index === 0 ? newSlot.to : ""}
-              required
-            />
+            <TimeSelect name="to" defaultValue={index === 0 ? newSlot.to : ""} />
           </label>
           {rangeIds.length > 1 && (
             <button
@@ -233,7 +226,7 @@ function AdminPanel({ newSlot, hallId, onSaved, onCancel }: Props) {
           + Przedział godzin
         </button>
         <button type="submit" disabled={saving}>
-          {saving ? "Zapisywanie..." : "Zapisz"}
+          {saving ? `Zapisywanie ${progress}` : "Zapisz"}
         </button>
         <button type="button" onClick={onCancel}>
           Anuluj
